@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VelocityX Racing - نسخة مطورة</title>
+    <style>
+        /* --- الأنماط والتنسيق (CSS) --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #111;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #fff;
+        }
+
+        /* 1. شاشة الترحيب الأولية */
+        #welcomeScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f0c1b 0%, #24142c 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            text-align: center;
+            padding: 20px;
+        }
+
+        /* 2. شاشة قائمة اختيار السيارات */
+        #menuScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1e1e2f 0%, #0f0f15 100%);
+            display: none; /* مخفية حتى يتم الضغط على ابدأ */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            padding: 20px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+            color: #ff3e3e;
+            text-shadow: 0 0 15px rgba(255, 62, 62, 0.6);
+            letter-spacing: 2px;
+        }
+
+        .welcome-msg {
+            font-size: 1.3rem;
+            color: #ddd;
+            margin-bottom: 40px;
+            max-width: 500px;
+            line-height: 1.6;
+        }
+
+        .btn-main {
+            background: linear-gradient(90deg, #ff3e3e, #ff6b6b);
+            font-size: 1.6rem;
+            padding: 15px 60px;
+            border-radius: 50px;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 5px 20px rgba(255, 62, 62, 0.5);
+            transition: transform 0.2s;
+        }
+
+        .btn-main:hover {
+            transform: scale(1.05);
+        }
+
+        /* صندوق الرصيد */
+        .balance-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 25px;
+            border-radius: 50px;
+            border: 1px solid #ff3e3e;
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .balance-amount {
+            color: #ffd700;
+        }
+
+        /* معرض السيارات */
+        .garage {
+            display: flex;
+            gap: 20px;
+            max-width: 900px;
+            overflow-x: auto;
+            padding: 20px;
+            margin-bottom: 30px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .car-card {
+            background: #252538;
+            border: 2px solid #3d3d5c;
+            border-radius: 15px;
+            padding: 20px;
+            min-width: 220px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .car-card.selected {
+            border-color: #00ffcc;
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.3);
+            background: #2a3a4a;
+        }
+
+        .car-card h3 {
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .car-visual {
+            width: 60px;
+            height: 100px;
+            background: #555;
+            margin: 0 auto 15px auto;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .car-price {
+            font-weight: bold;
+            color: #ffd700;
+            margin-bottom: 15px;
+        }
+
+        .btn-action {
+            background: #ff3e3e;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        /* شاشة اللعبة */
+        #gameCanvas {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            background: #333;
+        }
+
+        /* واجهة معلومات اللعب */
+        #gameUI {
+            display: none;
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            z-index: 5;
+            line-height: 1.5;
+        }
+
+        /* أزرار اللمس للموبايل والتابلت */
+        #mobileControls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 450px;
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 5;
+        }
+
+        .control-row {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+        }
+
+        .touch-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255,255,255,0.4);
+            color: white;
+            border-radius: 50%;
+            width: 70px;
+            height: 70px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .touch-btn:active {
+            background: rgba(255, 62, 62, 0.6);
+        }
+
+        @media (max-width: 1024px) {
+            #mobileControls {
+                display: flex;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="welcomeScreen">
+        <h1>VelocityX Racing</h1>
+        <p class="welcome-msg">مرحباً بك في تطبيق سباق السيارات الأسرع والأكثر تحدياً! استعد لمنافسة أقوى السيارات وتجنب العقبات لتجميع الثروة وشراء السيارات الفائقة.</p>
+        <button id="btnWelcomeGo" class="btn-main">ابدأ اللعبة</button>
+    </div>
+
+    <div id="menuScreen">
+        <div class="balance-box">
+            <span>الرصيد المتاح:</span>
+            <span id="balanceDisplay" class="balance-amount">10,000</span>
+            <span>عملة</span>
+        </div>
+
+        <p style="margin-bottom: 10px; color: #aaa;">اختر سيارتك المفضلة للمنافسة:</p>
+        
+        <div class="garage" id="garageContainer"></div>
+
+        <button id="btnStartGame" class="btn-main" style="font-size: 1.3rem; padding: 12px 40px;">انطلق إلى المضمار الكبير</button>
+    </div>
+
+    <div id="gameUI">
+        الرصيد: <span id="liveBalance" style="color: #ffd700;">10,000</span> عملة<br>
+        المسافة المقطوعة: <span id="liveDistance" style="color: #00ffcc;">0</span> متر
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="mobileControls">
+        <div class="control-row">
+            <div id="touchUp" class="touch-btn">↑</div>
+        </div>
+        <div class="control-row" style="justify-content: space-between; padding: 0 20px;">
+            <div id="touchLeft" class="touch-btn">←</div>
+            <div id="touchRight" class="touch-btn">→</div>
+        </div>
+        <div class="control-row">
+            <div id="touchDown" class="touch-btn">↓</div>
+        </div>
+    </div>
+
+    <script>
+        /* --- المنطق البرمجي والفيزياء (JavaScript) --- */
+
+        let playerBalance = 10000;
+        let selectedCarIndex = 0;
+        let distanceTraveled = 0;
+        let gameActive = false;
+
+        const carsData = [
+            { name: "سيارة الهواة", price: 0, color: "#ff3e3e", maxSpeed: 7, accel: 0.18, owned: true },
+            { name: "سيارة العضلات", price: 5000, color: "#ff9f43", maxSpeed: 9, accel: 0.23, owned: false },
+            { name: "السيارة الفائقة", price: 12000, color: "#00ffcc", maxSpeed: 13, accel: 0.32, owned: false }
+        ];
+
+        // الانتقال من شاشة الترحيب لقائمة السيارات
+        document.getElementById("btnWelcomeGo").onclick = () => {
+            document.getElementById("welcomeScreen").style.display = "none";
+            document.getElementById("menuScreen").style.display = "flex";
+            renderGarage();
+        };
+
+        function renderGarage() {
+            const container = document.getElementById("garageContainer");
+            container.innerHTML = "";
+            
+            carsData.forEach((car, index) => {
+                const card = document.createElement("div");
+                card.className = `car-card ${index === selectedCarIndex ? 'selected' : ''}`;
+                card.onclick = () => selectCar(index);
+
+                card.innerHTML = `
+                    <h3>${car.name}</h3>
+                    <div class="car-visual" style="background: ${car.color}"></div>
+                    <div class="car-price">${car.owned ? 'مملوكة' : car.price + ' عملة'}</div>
+                    <button class="btn-action" ${car.owned ? 'style="background:#28c76f;"' : ''} onclick="handleCarAction(event, ${index})">
+                        ${car.owned ? (index === selectedCarIndex ? 'محددة' : 'اختيار') : 'شراء'}
+                    </button>
+                `;
+                container.appendChild(card);
+            });
+            document.getElementById("balanceDisplay").innerText = playerBalance.toLocaleString();
+            document.getElementById("liveBalance").innerText = playerBalance.toLocaleString();
+        }
+
+        function selectCar(index) {
+            if (carsData[index].owned) {
+                selectedCarIndex = index;
+                renderGarage();
+            }
+        }
+
+        function handleCarAction(event, index) {
+            event.stopPropagation();
+            const car = carsData[index];
+            if (!car.owned) {
+                if (playerBalance >= car.price) {
+                    playerBalance -= car.price;
+                    car.owned = true;
+                    selectedCarIndex = index;
+                    renderGarage();
+                } else {
+                    alert("الرصيد غير كافٍ! خض السباقات لتجميع العملات أولاً.");
+                }
+            } else {
+                selectedCarIndex = index;
+                renderGarage();
+            }
+        }
+
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const controls = { forward: false, backward: false, left: false, right: false };
+
+        // الكائنات التفاعلية (السيارات المنافسة والعقبات والمضمار الكبير)
+        let playerCar;
+        let enemyCars = [];
+        let obstacles = [];
+        let trackOffsetY = 0; // حركة الأرضية اللانهائية للمكان الكبير
+
+        class Car {
+            constructor(x, y, color, maxSpeed, accel, isAI = false) {
+                this.x = x;
+                this.y = y;
+                this.width = 35;
+                this.height = 65;
+                this.color = color;
+                this.speed = isAI ? maxSpeed * 0.75 : 0; // سيارات الذكاء الاصطناعي تسير بسرعة ثابتة
+                this.maxSpeed = maxSpeed;
+                this.acceleration = accel;
+                this.friction = 0.04;
+                this.angle = 0;
+                this.isAI = isAI;
+            }
+
+            update() {
+                if (!this.isAI) {
+                    if (controls.forward) this.speed += this.acceleration;
+                    if (controls.backward) this.speed -= this.acceleration;
+
+                    if (this.speed > this.maxSpeed) this.speed = this.maxSpeed;
+                    if (this.speed < -this.maxSpeed / 2) this.speed = -this.maxSpeed / 2;
+
+                    if (this.speed > 0) this.speed -= this.friction;
+                    if (this.speed < 0) this.speed += this.friction;
+                    if (Math.abs(this.speed) < this.friction) this.speed = 0;
+
+                    if (this.speed !== 0) {
+                        const flip = this.speed > 0 ? 1 : -1;
+                        if (controls.left) this.x -= 4 * flip;
+                        if (controls.right) this.x += 4 * flip;
+                    }
+
+                    // تجميع المسافة بناءً على حركة اللاعب الحالية
+                    if (this.speed > 0) distanceTraveled += Math.round(this.speed * 0.1);
+                } else {
+                    // حركة الذكاء الاصطناعي التقدمية التلقائية وتجنب الخروج التلقائي
+                    this.y += (playerCar.speed - this.speed); 
+                }
+
+                // حدود الطريق الجانبية للمضمار الكبير لمنع الخروج عن الأسفلت
+                const roadLeft = canvas.width / 2 - 160;
+                const roadRight = canvas.width / 2 + 160;
+                if (this.x < roadLeft) this.x = roadLeft;
+                if (this.x > roadRight) this.x = roadRight;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
+                
+                // تفاصيل جسم السيارة
+                ctx.fillStyle = "rgba(0,0,0,0.6)";
+                ctx.fillRect(-this.width / 2 + 4, -this.height / 2 + 12, this.width - 8, 15);
+                ctx.fillStyle = "#000";
+                ctx.fillRect(-this.width/2 - 2, -this.height/2 + 8, 2, 12);
+                ctx.fillRect(this.width/2, -this.height/2 + 8, 2, 12);
+                ctx.restore();
+            }
+        }
+
+        // إنشاء العقبات بشكل عشوائي في المساحة الممتدة للكود
+        function spawnObstaclesAndEnemies() {
+            obstacles = [];
+            enemyCars = [];
+            const roadLeft = canvas.width / 2 - 130;
+            const roadRight = canvas.width / 2 + 130;
+
+            // توليد 4 عقبات (براميل وحواجز) في أماكن متفرقة عمودياً
+            for (let i = 0; i < 4; i++) {
+                obstacles.push({
+                    x: Math.random() * (roadRight - roadLeft) + roadLeft,
+                    y: -i * 250 - 200,
+                    width: 30,
+                    height: 30,
+                    color: "#e74c3c"
+                });
+            }
+
+            // الخطأ الثاني: توليد سيارات منافسة متعددة (AI) داخل المضمار الكبير
+            const colors = ["#f1c40f", "#9b59b6", "#3498db"];
+            for (let i = 0; i < 3; i++) {
+                enemyCars.push(
+                    new Car(Math.random() * (roadRight - roadLeft) + roadLeft, -i * 350 - 100, colors[i], 6 + i, 0.2, true)
+                );
+            }
+        }
+
+        function checkCollision(rect1, rect2) {
+            return rect1.x - rect1.width/2 < rect2.x + rect2.width/2 &&
+                   rect1.x + rect1.width/2 > rect2.x - rect2.width/2 &&
+                   rect1.y - rect1.height/2 < rect2.y + rect2.height/2 &&
+                   rect1.y + rect1.height/2 > rect2.y - rect2.height/2;
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resizeCanvas);
+
+        document.getElementById("btnStartGame").onclick = () => {
+            document.getElementById("menuScreen").style.display = "none";
+            canvas.style.display = "block";
+            document.getElementById("gameUI").style.display = "block";
+            
+            resizeCanvas();
+            distanceTraveled = 0;
+            gameActive = true;
+            
+            const config = carsData[selectedCarIndex];
+            playerCar = new Car(canvas.width / 2, canvas.height - 120, config.color, config.maxSpeed, config.accel, false);
+            
+            spawnObstaclesAndEnemies();
+
+            // انتهاء السباق بعد قطع مسافة كبيرة وممتدة 300 متر كمثال علمي
+            const checkEndInterval = setInterval(() => {
+                if (distanceTraveled >= 300) {
+                    gameActive = false;
+                    clearInterval(checkEndInterval);
+                    alert("تهانينا! لقد نجحت في إنهاء مضمار السباق الكبير متجنباً العقبات، وحصلت على جائزة التميز: 3,500 عملة!");
+                    playerBalance += 3500;
+                    
+                    canvas.style.display = "none";
+                    document.getElementById("gameUI").style.display = "none";
+                    document.getElementById("menuScreen").style.display = "flex";
+                    renderGarage();
+                }
+            }, 500);
+
+            animate();
+        };
+
+        // التحكم بالكمبيوتر واللاب توب
+        window.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowUp" || e.key === "w") controls.forward = true;
+            if (e.key === "ArrowDown" || e.key === "s") controls.backward = true;
+            if (e.key === "ArrowLeft" || e.key === "a") controls.left = true;
+            if (e.key === "ArrowRight" || e.key === "d") controls.right = true;
+        });
+        window.addEventListener("keyup", (e) => {
+            if (e.key === "ArrowUp" || e.key === "w") controls.forward = false;
+            if (e.key === "ArrowDown" || e.key === "s") controls.backward = false;
+            if (e.key === "ArrowLeft" || e.key === "a") controls.left = false;
+            if (e.key === "ArrowRight" || e.key === "d") controls.right = false;
+        });
+
+        // التحكم بالموبايل
+        function bindTouch(id, property) {
+            const el = document.getElementById(id);
+            el.addEventListener("touchstart", (e) => { e.preventDefault(); controls[property] = true; });
+            el.addEventListener("touchend", () => controls[property] = false);
+        }
+        bindTouch("touchUp", "forward");
+        bindTouch("touchDown", "backward");
+        bindTouch("touchLeft", "left");
+        bindTouch("touchRight", "right");
+
+        // حلقة اللعبة المحدثة لرسم المكان الكبير والعقبات والذكاء الاصطناعي
+        function animate() {
+            if (gameActive) {
+                // 1. حساب وتحريك خلفية الطريق الكبير ممتد الأبعاد
+                if (playerCar.speed > 0) {
+                    trackOffsetY += playerCar.speed;
+                    if (trackOffsetY > canvas.height) trackOffsetY = 0;
+                }
+
+                ctx.fillStyle = "#2c3e50"; // لون الحقول الخارجية الشاسعة
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // رسم الأسفلت للمضمار الكبير بالمنتصف
+                ctx.fillStyle = "#34495e";
+                const roadWidth = 360;
+                ctx.fillRect(canvas.width / 2 - roadWidth / 2, 0, roadWidth, canvas.height);
+
+                // رسم الخطوط المتقطعة المتحركة لتأكيد حركة المكان الكبيرة
+                ctx.strokeStyle = "#fff";
+                ctx.lineWidth = 6;
+                ctx.setLineDash([30, 30]);
+                ctx.beginPath();
+                ctx.moveTo(canvas.width / 2, (trackOffsetY % 60) - 60);
+                ctx.lineTo(canvas.width / 2, canvas.height + 60);
+                ctx.stroke();
+
+                // 2. تحديث ورسم العقبات الديناميكية
+                obstacles.forEach((obs) => {
+                    if (playerCar.speed > 0) {
+                        obs.y += playerCar.speed; // تتحرك للأسفل بناءً على سرعة اللاعب
+                    }
+                    if (obs.y > canvas.height) { // إعادة توليد العقبة بالأعلى عند تخطيها لإبقاء الطريق لانهائياً وكبيراً
+                        obs.y = -200;
+                        obs.x = Math.random() * 260 + (canvas.width / 2 - 130);
+                    }
+                    
+                    // رسم العقبة كصندوق عوائق ملون
+                    ctx.fillStyle = obs.color;
+                    ctx.fillRect(obs.x - obs.width/2, obs.y - obs.height/2, obs.width, obs.height);
+                    ctx.strokeStyle = "#fff";
+                    ctx.strokeRect(obs.x - obs.width/2, obs.y - obs.height/2, obs.width, obs.height);
+
+                    // تفعيل تصادم العقبة الميكانيكي (تقليل السرعة كعقاب فيزيائي)
+                    if (checkCollision(playerCar, obs)) {
+                        playerCar.speed = 1; // حدوث كبح فوري للسرعة بسبب الاصطدام
+                    }
+                });
+
+                // 3. تحديث ورسم السيارات المنافسة المتعددة (AI)
+                enemyCars.forEach((enemy) => {
+                    enemy.update();
+                    enemy.draw();
+
+                    if (enemy.y > canvas.height + 100) { // إعادة تدوير السيارات المنافسة للأمام
+                        enemy.y = -200;
+                        enemy.x = Math.random() * 260 + (canvas.width / 2 - 130);
+                    }
+
+                    // تصادم ميكانيكي مع سيارات الذكاء الاصطناعي الأخرى
+                    if (checkCollision(playerCar, enemy)) {
+                        playerCar.speed = -1;
+                    }
+                });
+
+                // 4. تحديث ورسم سيارة اللاعب الرئيسية
+                playerCar.update();
+                playerCar.draw();
+
+                // تحديث نص الواجهة العلوية بالبيانات الحالية للسباق
+                document.getElementById("liveDistance").innerText = distanceTraveled;
+
+                requestAnimationFrame(animate);
+            }
+        }
+    </script>
+</body>
+</html>
